@@ -74,6 +74,11 @@ export async function loadToday(): Promise<Day> {
   return unwrap<Day>(await supabase.rpc("today"));
 }
 
+/** a past day's row (created if missing), for filling in a missed day */
+export async function loadPastDay(date: string): Promise<Day> {
+  return unwrap<Day>(await supabase.rpc("past_day", { p_date: date }));
+}
+
 export async function setMode(dayId: string, mode: Mode) {
   unwrap(await supabase.from("days").update({ mode }).eq("id", dayId));
 }
@@ -125,6 +130,8 @@ export interface NewPhoto {
   print: Blob;
   width: number;
   height: number;
+  /** when the photo was taken; defaults to now */
+  takenAt?: string;
 }
 
 export async function addPhoto(p: NewPhoto): Promise<Photo> {
@@ -145,6 +152,7 @@ export async function addPhoto(p: NewPhoto): Promise<Photo> {
         day_id: p.day.id,
         couple_id: p.day.couple_id,
         taken_by: p.userId,
+        ...(p.takenAt ? { taken_at: p.takenAt } : {}),
         film: p.film,
         date_stamp: p.dateStamp,
         original_path: originalPath,

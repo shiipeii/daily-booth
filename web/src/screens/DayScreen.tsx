@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { deletePhoto, downloadPhoto, loadPhotos, loadSummaries, photoUrls } from "../lib/api";
 import { saveToCameraRoll } from "../lib/cameraRoll";
-import { clockTime, longDate } from "../lib/dates";
+import { clockTime, localDate, longDate } from "../lib/dates";
 import type { Booth, DaySummary, Photo } from "../lib/types";
 import { Icon } from "../components/Icon";
 import { PrintImage } from "../components/Print";
+import { AddPastPhoto } from "../components/AddPastPhoto";
 
 interface Loaded {
-  summary: DaySummary;
+  summary: DaySummary | null; // null when nothing exists for this day yet
   photos: Photo[];
   urls: Record<string, string>;
   blobs: Record<string, Blob>; // pre-fetched so "save" can open the share sheet instantly
@@ -23,8 +24,7 @@ export function DayScreen({ booth, date, onBack, onChanged }: { booth: Booth; da
     (async () => {
       try {
         const [summary] = await loadSummaries(date, date);
-        if (!summary) throw new Error("nothing on this day");
-        const photos = await loadPhotos([summary.id]);
+        const photos = summary ? await loadPhotos([summary.id]) : [];
         const urls = await photoUrls(photos.map((p) => p.film_path));
         if (cancelled) return;
         setData({ summary, photos, urls, blobs: {} });
@@ -83,13 +83,15 @@ export function DayScreen({ booth, date, onBack, onChanged }: { booth: Booth; da
 
       {data && (
         <div className="screen__body">
-          {data.summary.caption && <p className="day__caption">“{data.summary.caption}”</p>}
+          {data.summary?.caption && <p className="day__caption">“{data.summary.caption}”</p>}
           <div className="day__prints">
             {shown.map((p) => (
               <figure key={p.id} style={{ margin: 0, width: "min(300px, 78vw)" }}>
                 <PrintImage src={data.urls[p.film_path]} alt={`photo by ${nameOf(p.taken_by)}`} />
                 <figcaption className="day__meta">
-                  {nameOf(p.taken_by)} at {clockTime(p.taken_at, booth.couple.timezone)}
+                  {localDate(booth.couple.timezone, new Date(p.created_at)) > date
+                    ? `${nameOf(p.taken_by)}, added later`
+                    : `${nameOf(p.taken_by)} at ${clockTime(p.taken_at, booth.couple.timezone)}`}
                 </figcaption>
                 <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap", marginTop: 4 }}>
                   <button className="link" type="button" onClick={() => save(p, "film")} disabled={!data.blobs[p.film_path]}>
@@ -107,6 +109,9 @@ export function DayScreen({ booth, date, onBack, onChanged }: { booth: Booth; da
               </figure>
             ))}
           </div>
+          {!data.photos.some((p) => p.taken_by === booth.userId) && (
+            <AddPastPhoto booth={booth} date={date} onAdded={() => onChanged("added to the album")} />
+          )}
         </div>
       )}
     </main>

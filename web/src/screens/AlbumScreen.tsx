@@ -7,7 +7,7 @@ import { Icon } from "../components/Icon";
 interface Cell {
   date: string;
   n: number;
-  kind: "photo" | "missed" | "future" | "before" | "pending";
+  kind: "photo" | "missed" | "future" | "before" | "pending"; // missed and pending open the day so a photo can be added
   thumbs: (string | null)[]; // one url (together) or two slots (apart)
   label: string;
 }
@@ -85,7 +85,7 @@ export function AlbumScreen({ booth, onOpenDay }: { booth: Booth; onOpenDay: (da
               key={c.date}
               type="button"
               aria-label={c.label}
-              disabled={c.kind !== "photo"}
+              disabled={c.kind === "future" || c.kind === "before"}
               onClick={() => onOpenDay(c.date)}
               className={[
                 "album__cell",

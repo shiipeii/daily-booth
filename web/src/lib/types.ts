@@ -48,6 +48,7 @@ export interface Photo {
   film_path: string;
   width: number | null;
   height: number | null;
+  created_at: string;
 }
 
 /** everything the signed-in person needs to know about their booth */
